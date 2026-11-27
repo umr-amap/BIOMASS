@@ -10,10 +10,14 @@ customHD(formula, parameters, sigma, link = c("log", "identity"), name = NULL)
 \item{formula}{One-sided formula giving tree height (m) as a function of
 diameter \code{D} (cm) and the parameters, e.g. \code{~ a * D^b / (k + D^b)}}
 
-\item{parameters}{Named numeric vector, or named list, of parameter values}
+\item{parameters}{Named numeric vector, or named list, of parameter values.
+Or a data frame or matrix with one named column per parameter and one row
+per set of parameter values, e.g. posterior draws, to propagate the
+uncertainty in the parameters}
 
 \item{sigma}{Residual standard deviation of the model. On the log scale if
-\code{link = "log"}, otherwise in m}
+\code{link = "log"}, otherwise in m. A single value, or one value per row of
+\code{parameters}}
 
 \item{link}{\code{"log"} (default) if the residual error is log-normal, with
 \code{formula} giving the median height, or \code{"identity"} if the residual error
@@ -23,7 +27,9 @@ is normal, with \code{formula} giving the mean height}
 }
 \value{
 An object of class \code{"customHD"}: a list with \code{formula},
-\code{parameters}, \code{sigma}, \code{link}, \code{name} and \code{RSE} (equal to \code{sigma})
+\code{parameters} (the mean of each parameter), \code{sigma} and \code{RSE} (the mean
+\code{sigma}), \code{link}, \code{name}, and \code{param_sets}, a data frame with one row per
+set of parameter values, including \code{sigma}
 }
 \description{
 Creates a height-diameter model from a published equation, which can be
@@ -38,7 +44,14 @@ this is the median given by \code{formula} multiplied by \code{exp(sigma^2 / 2)}
 
 With error propagation, \code{predictHeight(err = TRUE)} and \code{\link[=AGBmonteCarlo]{AGBmonteCarlo()}},
 heights are drawn from the residual error distribution around \code{formula}.
-Parameter uncertainty is not propagated.
+With one set of \code{parameters}, parameter uncertainty is not propagated.
+
+If \code{parameters} has several rows, each is a set of parameter values, e.g. a
+posterior draw. With error propagation, each iteration uses one set for
+all trees, so that the uncertainty in the parameters is propagated as well
+as the residual error. If there are at least as many sets as iterations
+the first sets are used, in order, otherwise sets are resampled.
+Predictions without error are the mean over the sets.
 }
 \examples{
 # Martinez-Cano et al. (2019), Barro Colorado Island, Panama
@@ -46,6 +59,11 @@ mod <- customHD(~ a * D^b / (k + D^b),
   parameters = c(a = 57.1, b = 0.73, k = 21.79),
   sigma = 0.181, link = "log", name = "Martinez-Cano et al. (2019)")
 retrieveH(D = c(10, 50, 100), model = mod)
+
+# Several sets of parameter values, e.g. posterior draws
+sets <- data.frame(a = c(56, 57.1, 58), b = c(0.72, 0.73, 0.74), k = 21.79)
+mod_sets <- customHD(~ a * D^b / (k + D^b), parameters = sets, sigma = 0.181)
+retrieveH(D = c(10, 50, 100), model = mod_sets)
 }
 \seealso{
 \code{\link[=modelHD]{modelHD()}}, \code{\link[=retrieveH]{retrieveH()}}

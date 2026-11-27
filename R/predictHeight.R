@@ -26,13 +26,39 @@ predictHeight <- function(D, model, err = FALSE, plot = NULL) {
     if (!is.matrix(D)) {
       stop("`D` must be a n x m matrix containing tree diameters (in cm), where n is the number of trees and m is the number of Monte Carlo simulations (m = 1 if no error propagation).")
     }
-    H_predict <- customHDpred(model, D)
+    sets <- customHDsets(model)
+    n_set <- nrow(sets)
     if (err) {
-      e <- matrix(rnorm(n = length(D), sd = model$sigma), nrow = nrow(D))
+      # One set of parameter values for all trees in each iteration: the
+      # first sets, or resampled if there are fewer sets than iterations
+      n_simu <- ncol(D)
+      rows <- if (n_set == 1) {
+        rep(1, n_simu)
+      } else if (n_set >= n_simu) {
+        seq_len(n_simu)
+      } else {
+        c(seq_len(n_set), sample(n_set, n_simu - n_set, replace = TRUE))
+      }
+      sets_simu <- sets[rows, , drop = FALSE]
+      H_predict <- if (n_simu > 1) {
+        customHDpred(model, D, sets_simu)
+      } else {
+        customHDpred(model, D, sets_simu[1, , drop = FALSE])
+      }
+      sd_mat <- matrix(sets_simu$sigma, nrow = nrow(D), ncol = n_simu, byrow = TRUE)
+      e <- matrix(rnorm(n = length(D), sd = sd_mat), nrow = nrow(D))
       H_predict <- if (model$link == "log") H_predict * exp(e) else H_predict + e
-    } else if (model$link == "log") {
+    } else {
+      # Mean height over the sets of parameter values. With a log link, the
       # Baskerville correction, as for log models from modelHD()
-      H_predict <- H_predict * exp(0.5 * model$sigma^2)
+      H_predict <- 0
+      for (i in seq_len(n_set)) {
+        h <- customHDpred(model, D, sets[i, , drop = FALSE])
+        if (model$link == "log") {
+          h <- h * exp(0.5 * sets$sigma[i]^2)
+        }
+        H_predict <- H_predict + h / n_set
+      }
     }
     # As below, negative heights due to random error assignment
     H_predict[H_predict <= 0] <- 0.1
