@@ -71,9 +71,9 @@ modelHD(
 
 - bayesian:
 
-  a logical. If FALSE (by default) the model is estimated using a
-  frequentist framework (lm or nls). If TRUE, the model is estimated in
-  a Bayesian framework using the brms package.
+  a logical. If TRUE (by default) the model is estimated in a Bayesian
+  framework using the brms package. If FALSE, the model is estimated
+  using a frequentist framework (lm or nls).
 
 - useCache:
 
