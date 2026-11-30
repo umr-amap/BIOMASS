@@ -46,7 +46,7 @@ volume, so that larger trees have a stronger influence during the construction o
 
 \item{plot}{(optional) a vector of character containing the plot ID's of the trees (linked to D and H). Must be either one value, or a vector of the same length as D. This argument is used to build stand-specific HD models.}
 
-\item{bayesian}{a logical. If FALSE (by default) the model is estimated using a frequentist framework (lm or nls). If TRUE, the model is estimated in a Bayesian framework using the brms package.}
+\item{bayesian}{a logical. If TRUE (by default) the model is estimated in a Bayesian framework using the brms package. If FALSE, the model is estimated using a frequentist framework (lm or nls).}
 
 \item{useCache}{a logical. If bayesian = TRUE, determine wether to use the cache when building a Bayesian model (see Details).}
 
