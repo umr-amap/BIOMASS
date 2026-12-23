@@ -298,4 +298,46 @@ test_that("With the plot value", {
 
 })
 
+test_that("AGBmonteCarlo works with one stem and H or HDmodel", {
+  set.seed(10)
+  AGB_H <- AGBmonteCarlo(D = 10, WD = 0.7, errWD = 0.15, H = 15, errH = 0.5, Dpropag = "chave2004", n = nIter)
+  expect_length(AGB_H, 5)
+  expect_equal(dim(AGB_H$AGB_simu), c(1, nIter))
+  expect_contains(class(AGB_H$AGB_simu), "matrix")
+  expect_true(is.finite(AGB_H$meanAGB))
+  expect_true(is.finite(AGB_H$sdAGB) && AGB_H$sdAGB > 0)
+  expect_equal(AGB_H$meanAGB, mean(AGB_H$AGB_simu[1, ]))
+
+  set.seed(10)
+  AGB_HD <- AGBmonteCarlo(D = 10, WD = 0.7, errWD = 0.15, HDmodel = HDmodel, Dpropag = 0.5, n = nIter)
+  expect_length(AGB_HD, 5)
+  expect_equal(dim(AGB_HD$AGB_simu), c(1, nIter))
+  expect_contains(class(AGB_HD$AGB_simu), "matrix")
+  expect_true(is.finite(AGB_HD$meanAGB))
+  expect_true(is.finite(AGB_HD$sdAGB) && AGB_HD$sdAGB > 0)
+  expect_equal(AGB_HD$meanAGB, mean(AGB_HD$AGB_simu[1, ]))
+
+  set.seed(10)
+  AGB_lim <- AGBmonteCarlo(D = 10, WD = 0.7, errWD = 0.15, H = 15, errH = 0.5, Carbon = TRUE, Dlim = 20, n = nIter)
+  expect_equal(dim(AGB_lim$AGC_simu), c(1, nIter))
+  expect_equal(AGB_lim$meanAGC, 0)
+})
+
+test_that("AGBmonteCarlo works with one stem and coord", {
+  skip_on_cran()
+  set.seed(10)
+  AGB <- AGBmonteCarlo(D = 10, WD = 0.7, coord = c(15, -15), Dpropag = "chave2004", errWD = 0.15, n = nIter)
+  expect_length(AGB, 5)
+  expect_equal(dim(AGB$AGB_simu), c(1, nIter))
+  expect_contains(class(AGB$AGB_simu), "matrix")
+  expect_true(is.finite(AGB$meanAGB))
+  expect_true(is.finite(AGB$sdAGB) && AGB$sdAGB > 0)
+  expect_equal(AGB$meanAGB, mean(AGB$AGB_simu[1, ]))
+
+  set.seed(10)
+  AGB_mat <- AGBmonteCarlo(D = 10, WD = 0.7, coord = matrix(c(15, -15), nrow = 1), errWD = 0.15, n = nIter)
+  expect_equal(dim(AGB_mat$AGB_simu), c(1, nIter))
+  expect_true(is.finite(AGB_mat$sdAGB) && AGB_mat$sdAGB > 0)
+})
+
 closeAllConnections()
