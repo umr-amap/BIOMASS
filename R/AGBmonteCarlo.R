@@ -154,6 +154,17 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
   myrtruncnorm <- function(n, lower = -1, upper = 1, mean = 0, sd = 1) {
     qnorm(p = runif(n = n, min = pnorm(lower, mean = mean, sd = sd), max = pnorm(upper, mean = mean, sd = sd)), mean = mean, sd = sd)
   }
+
+  # Preserve len x n matrix dimensions when len == 1 (replicate/mapply simplify to vectors)
+  as_simu_matrix <- function(x) {
+    if (is.matrix(x)) x else matrix(x, nrow = len, ncol = n)
+  }
+
+  draw_rse_matrix <- function(rse) {
+    as_simu_matrix(mapply(function(y) {
+      rnorm(sd = y, n = len)
+    }, y = rse))
+  }
   
   
   ### Propagate error with Markov Chain Monte Carlo approach
@@ -183,6 +194,7 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
     
     D_simu <- replicate(n, D)    
   }
+  D_simu <- as_simu_matrix(D_simu)
   
   # deal with missing DBH if any -----------------------------------
   
@@ -198,7 +210,7 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
   # --------------------- WD ---------------------
   
   #### Below 0.08 and 1.39 are the minimum and the Maximum WD value from the global wood density database respectively
-  WD_simu <- suppressWarnings(replicate(n, myrtruncnorm(n = len, mean = WD, sd = errWD, lower = 0.08, upper = 1.39)))
+  WD_simu <- as_simu_matrix(suppressWarnings(replicate(n, myrtruncnorm(n = len, mean = WD, sd = errWD, lower = 0.08, upper = 1.39))))
   
   
   # --------------------- H ---------------------
@@ -222,6 +234,7 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
       upper <- max(H, na.rm = TRUE) + 15
       H_simu <- suppressWarnings(replicate(n, myrtruncnorm(len, mean = H, sd = errH, lower = 1.3, upper = upper)))
     }
+    H_simu <- as_simu_matrix(H_simu)
     
     # --------------------- AGB ---------------------
     
@@ -230,9 +243,7 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
     RSE <- param_4[selec, "sd"]
     
     # Construct a matrix where each column contains random errors taken from N(0,RSEi) with i varying between 1 and n
-    matRSE <- mapply(function(y) {
-      rnorm(sd = y, n = len)
-    }, y = RSE)
+    matRSE <- draw_rse_matrix(RSE)
     
     # Posterior model parameters
     Ealpha <- param_4[selec, "intercept"]
@@ -279,9 +290,7 @@ AGBmonteCarlo <- function(D, WD = NULL, errWD = NULL, H = NULL, errH = NULL,
                     param_7[selec, "intercept"])
     
     # Construct a matrix where each column contains random errors taken from N(0,RSEi) with i varying between 1 and n
-    matRSE <- mapply(function(y) {
-      rnorm(sd = y, n = len)
-    }, y = RSE)
+    matRSE <- draw_rse_matrix(RSE)
     AGB_simu <- AGB_simu + matRSE
     AGB_simu <- exp(AGB_simu) / 1000
   }
